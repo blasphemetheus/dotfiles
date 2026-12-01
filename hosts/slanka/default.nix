@@ -117,7 +117,9 @@
   services.ollama = {
     enable = true;
     package = pkgs.ollama-cuda;
-    loadModels = [ "qwen3-coder:30b" "qwen3:8b" ];  # pulled on service start if missing
+    # granite4.1:3b: pooter's router (the laptop's pick; see pooter/evals/RESULTS.md).
+    # Run `pooter eval --model qwen3:8b` here before assuming the bigger model is better.
+    loadModels = [ "qwen3-coder:30b" "qwen3:8b" "granite4.1:3b" ];  # pulled on service start if missing
     # Keep the ~19GB model store off / (was /var/lib/ollama, part of the 2026-09
     # full-disk episode). The module puts `models` in ReadWritePaths, so this
     # works with the default DynamicUser. One-time move (before the rebuild):
