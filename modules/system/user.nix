@@ -53,6 +53,17 @@ in
       default = null;
       description = "IMAP/SMTP account for aerc. null disables aerc configuration.";
     };
+    seedAgentsFile = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Give the user a personal coding-agent instructions file: ~/AGENTS.md is
+        seeded once from templates/AGENTS-home.md (then theirs to edit, never
+        overwritten), and ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md link to it so
+        Claude Code and Codex both read it. Off for accounts that already keep
+        their own.
+      '';
+    };
     personalTools = lib.mkOption {
       type = lib.types.bool;
       default = false;

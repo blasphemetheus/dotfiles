@@ -42,7 +42,7 @@ hl.window_rule({ name = "file-picker-float", match = { title = "^(Open File)$|^(
 -- wofi/rofi popups
 hl.window_rule({ name = "launcher-float", match = { class = "^(wofi)$|^(rofi)$" }, animation = "slide" })
 
--- pooter prompt (Super+Escape, or the whole session when startup = "prompt"):
+-- pooter prompt (Super+Return, or the whole session when startup = "prompt"):
 -- fullscreen at map; prompt-toggle.sh drops it back into the tiling layout.
 hl.window_rule({ name = "pooter-prompt", match = { class = "^(pooter-prompt)$" }, fullscreen = true })
 

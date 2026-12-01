@@ -71,6 +71,7 @@ in
     name = "calbert";
     uid = 1001;
     description = "Cole";
+    seedAgentsFile = true;   # ~/AGENTS.md for Claude Code and Codex, his to edit
   };
 
   boot.extraModulePackages = [ acp6xMachAspire ];

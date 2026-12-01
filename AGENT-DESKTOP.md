@@ -416,7 +416,7 @@ Home Manager module. First live run (2026-11-20) moved a window, and exposed tha
 model load looks like a 40 s hang (daemon warms it at start), and that dry_run had
 only reached the daemon (now in the policy file). **M3** (2026-12-01): `pooter tui`,
 the terminal prompt, plus prompt-first login as `services.pooter.startup = "prompt"`
-and Super+Escape to open the prompt / drop back to the desktop. Next: M4, English to
+and Super+Return to open the prompt / drop back to the desktop. Next: M4, English to
 shell; the graphical prompt; voice; context.
 
 ---

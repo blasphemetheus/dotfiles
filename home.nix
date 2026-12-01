@@ -196,6 +196,21 @@ in
     enableFishIntegration = true;
   };
 
+  # A personal coding-agent instructions file (dotfiles.user.seedAgentsFile):
+  # ~/AGENTS.md is copied from the template once, if absent, so the user can edit
+  # it freely afterwards; the two tool-specific paths are links to it. Both links
+  # are out-of-store so they follow the editable file, not a snapshot.
+  home.activation.seedAgentsFile = lib.mkIf user.seedAgentsFile
+    (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      if [ ! -e "$HOME/AGENTS.md" ]; then
+        run install -m 644 ${./templates/AGENTS-home.md} "$HOME/AGENTS.md"
+      fi
+    '');
+  home.file = lib.mkIf user.seedAgentsFile {
+    ".claude/CLAUDE.md".source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/AGENTS.md";
+    ".codex/AGENTS.md".source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/AGENTS.md";
+  };
+
   # pooter (flake input; module shared from flake.nix): `pooter say "…"`, with the
   # daemon as a user service. dryRun while it's new: it plans, previews and logs
   # but executes nothing. Flip to false once the live test passes. Needs a model

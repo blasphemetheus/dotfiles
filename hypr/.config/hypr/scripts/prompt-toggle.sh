@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# prompt-toggle.sh — the pooter prompt (Super+Escape), and the prompt-first login.
+# prompt-toggle.sh — the pooter prompt (Super+Return), and the prompt-first login.
 #
 # No prompt window yet  → open one (the window rule in lua/rules.lua makes the
 #                         class fullscreen, so it fills the screen).
