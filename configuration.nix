@@ -2,7 +2,7 @@
 # Anything tied to one machine's hardware (GPU driver, disks, monitor quirks,
 # RGB, host name) belongs in that host's file, not here.
 
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
 {
   imports = [
@@ -63,8 +63,9 @@
   # Enable networking
   networking.networkmanager.enable = true;
 
-  # Set your time zone.
-  time.timeZone = "America/Chicago";
+  # Set your time zone. A default: a host whose owner lives elsewhere overrides it
+  # (the laptop went to Boston, 2026-12-01).
+  time.timeZone = lib.mkDefault "America/Chicago";
 
   # Select internationalisation properties.
   i18n.defaultLocale = "en_US.UTF-8";

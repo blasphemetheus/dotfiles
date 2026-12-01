@@ -60,6 +60,9 @@ in
 
   networking.hostName = "aspire";
 
+  # Cole is in the Boston area. The locale stays en_US.UTF-8 (shared).
+  time.timeZone = "America/New_York";
+
   # Whose machine this is (modules/system/user.nix): Cole's. He gets the full
   # home.nix from his clone at /home/calbert/dotfiles. fullName/email/mailbox
   # stay unset (git identity comes from his ~/.gitconfig) and personalTools
