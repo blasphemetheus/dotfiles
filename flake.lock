@@ -578,11 +578,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796164419,
-        "narHash": "sha256-l3wflyk6X9CbZqcZBQa++X3VFfhoXQetuebEWEnCA7Q=",
+        "lastModified": 1796165587,
+        "narHash": "sha256-8ITzMiyx+iX8J2j96hGuPuY94KKko03KQDAwy69miDM=",
         "ref": "refs/heads/main",
-        "rev": "0db6d5a0a07f58e68667a37e38eacc9cf1c8bc92",
-        "revCount": 16,
+        "rev": "8f2e652c8f60b92939d849c379a25722e80b12d2",
+        "revCount": 17,
         "type": "git",
         "url": "ssh://git@github.com/blasphemetheus/pooter"
       },
