@@ -1,8 +1,9 @@
 # aspire — the laptop (Acer Aspire Go 15 AG15-21PT: Ryzen 5 7520U, Radeon 610M
 # iGPU, 16 GB). Shared system config lives in ../../configuration.nix; this
 # file only adds what a battery-powered, integrated-graphics machine needs.
-# No NVIDIA, no local LLM (ollama), no OpenRGB, no monitor-link heal units —
-# the scripts that drive those all no-op when the hardware is absent.
+# No NVIDIA, no OpenRGB, no monitor-link heal units — the scripts that drive
+# those all no-op when the hardware is absent. ollama does run here, CPU-only
+# with one small model for pooter (../../profiles/laptop.nix).
 { config, pkgs, inputs, ... }:
 
 let
