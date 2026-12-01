@@ -411,9 +411,13 @@ The `run_in_terminal` action, done carefully, since it's the one with free text:
 **Status (2026-11-20):** M0 and M1 done on the laptop: granite4.1:3b routes 78/81 eval
 cases (96.3%) at ~2.2 s on the CPU (`evals/RESULTS.md` in the pooter repo). M2 built:
 daemon + socket, resolver, executor with tiers and a per-user policy, undo, log, guard,
-Home Manager module; verified end to end in `--dry-run`. Live execution still needs a
-test inside a Hyprland session owned by the same user as the daemon (the helper account
-on the laptop has none). Next: that live test, then M3 (prompt window).
+Home Manager module. First live run (2026-11-20) moved a window, and exposed that
+"workspace N" must follow hyprsplit's per-monitor numbering (fixed), that the cold
+model load looks like a 40 s hang (daemon warms it at start), and that dry_run had
+only reached the daemon (now in the policy file). **M3** (2026-12-01): `pooter tui`,
+the terminal prompt, plus prompt-first login as `services.pooter.startup = "prompt"`
+and Super+Escape to open the prompt / drop back to the desktop. Next: M4, English to
+shell; the graphical prompt; voice; context.
 
 ---
 

@@ -16,6 +16,10 @@ hl.on("hyprland.start", function()
     -- graphical-session.target never activates under greetd: start these directly
     hl.exec_cmd("systemctl --user start polkit-gnome-agent.service")
     hl.exec_cmd("systemctl --user start hyprwhspr-rs.service")   -- dictation daemon
+    -- pooter: the daemon (same reason as above), and the prompt-first login when the
+    -- user asked for it (services.pooter.startup = "prompt" in the dotfiles).
+    hl.exec_cmd("systemctl --user start pooter.service")
+    hl.exec_cmd([[[ "$(cat ~/.config/pooter/startup 2>/dev/null)" = prompt ] && ]] .. S .. "/prompt-toggle.sh")
 
     hl.exec_cmd("nm-applet &")
     hl.exec_cmd("waybar")

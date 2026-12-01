@@ -24,6 +24,7 @@ local function bind(keys, d, opts) return hl.bind(keys, d, opts) end
 local B = mod .. " + "
 
 -- Basics
+bind(B .. "Escape", exec(S .. "/prompt-toggle.sh"))   -- pooter prompt: open / fullscreen / back to the desktop
 bind(B .. "Q", exec(terminal))
 bind(B .. "C", hl.dsp.window.close())
 bind(B .. "escape", exec("wlogout -b 4"))
