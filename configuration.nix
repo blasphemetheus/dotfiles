@@ -142,6 +142,15 @@
   # mode needs no fusermount, no setuid, and works from any spawn context.
   environment.sessionVariables.APPIMAGE_EXTRACT_AND_RUN = "1";
 
+  # `appimage-run <file>` for arbitrary downloaded AppImages (2026-12-01,
+  # for BrawlOnline.AppImage): runs them in an FHS sandbox with the usual
+  # desktop libs, so nothing has to be added to the nix-ld list per app.
+  # binfmt stays off on purpose — registering it would reroute EVERY
+  # AppImage exec through the sandbox, including the Slippi launcher's
+  # Dolphin children, which the nix-ld + extract-and-run setup above is
+  # tuned for.
+  programs.appimage.enable = true;
+
   # Kill the biggest memory hog BEFORE the box freezes (2026-07-31 hard
   # freeze: GPU-VRAM starvation -> memory-pressure spiral -> 30s of
   # journald cache-flushing -> hard reboot, no OOM kill ever fired).
