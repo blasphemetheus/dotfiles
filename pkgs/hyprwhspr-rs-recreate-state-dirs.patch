@@ -1,0 +1,35 @@
+--- a/src/status.rs	2026-12-06 17:34:01.633023604 -0600
++++ b/src/status.rs	2026-12-06 17:34:06.933996036 -0600
+@@ -96,6 +96,14 @@
+         })
+     }
+ 
++    /// Recreate a state file's directory if it was removed at runtime
++    fn ensure_parent(path: &std::path::Path) -> Result<()> {
++        if let Some(dir) = path.parent() {
++            fs::create_dir_all(dir).context("Failed to recreate state directory")?;
++        }
++        Ok(())
++    }
++
+     /// Update Waybar status with state and tooltip using atomic write
+     pub fn set_state(&self, state: WaybarState, tooltip: &str) -> Result<()> {
+         let status = WaybarStatus {
+@@ -109,6 +117,9 @@
+ 
+         // Atomic write: write to temp file, then rename
+         // This ensures inotify sees a single moved_to event
++        // The cache dir is only created in new(); if ~/.cache is cleared while
++        // the daemon runs, every later write (and so every shortcut) fails.
++        Self::ensure_parent(&self.status_file)?;
+         let tmp_file = self.status_file.with_extension("tmp");
+         fs::write(&tmp_file, &json).context("Failed to write temp status file")?;
+         fs::rename(&tmp_file, &self.status_file).context("Failed to rename status file")?;
+@@ -172,6 +183,7 @@
+ 
+         let json =
+             serde_json::to_string_pretty(&entries).context("Failed to serialize history")?;
++        Self::ensure_parent(&self.history_file)?;
+         fs::write(&self.history_file, json).context("Failed to write history file")?;
+ 
+         tracing::debug!(entries = entries.len(), "Saved transcription to history");

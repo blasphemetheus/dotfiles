@@ -217,10 +217,24 @@
   # typed a bare "v". The patch sends hl.dsp.send_shortcut({...}) first and
   # keeps the old form for hyprlang Hyprlands. It also drops the per-utterance
   # benchmark table to debug level (20 journal lines per dictation).
+  # State-dir fix (2026-12-06): the daemon creates ~/.cache/hyprwhspr-rs once at
+  # startup. Clearing ~/.cache under a running daemon made every F12 press fail
+  # with "Failed to write temp status file" and left the mic recording until a
+  # restart. The second patch recreates the directory before each write.
+  # Memory fix (2026-12-11): a mic left hot for 16 hours (2026-12-06 18:21 to
+  # 12-07 10:29) became one 34-minute encoder pass. Parakeet's attention needs
+  # memory quadratic in clip length and ONNX Runtime's CPU arena never frees,
+  # so the daemon held ~40 GB until earlyoom killed it four days later. The
+  # third patch stops a recording after 15 minutes and feeds clips over 90 s
+  # to the encoder in <=60 s pieces cut at the quietest point.
   nixpkgs.overlays = [
     (_final: prev: {
       hyprwhspr-rs = prev.hyprwhspr-rs.overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [ ./pkgs/hyprwhspr-rs-lua-dispatch.patch ];
+        patches = (old.patches or [ ]) ++ [
+          ./pkgs/hyprwhspr-rs-lua-dispatch.patch
+          ./pkgs/hyprwhspr-rs-recreate-state-dirs.patch
+          ./pkgs/hyprwhspr-rs-bound-memory.patch
+        ];
       });
     })
   ];
@@ -230,6 +244,20 @@
       # override arg is hyphenated `whisper-cpp` (upstream README says `whispercpp`)
       whisper-cpp = pkgs.whisper-cpp-vulkan;
     };
+  };
+  # Keep the daemon alive and bounded (2026-12-11): earlyoom SIGTERMed it as
+  # the fattest process (21.8G RSS + 26G swap, see the memory fix above) when
+  # a build filled RAM. It exits 0 on SIGTERM, so the upstream
+  # Restart=on-failure left it dead and F12 only said "Daemon not running".
+  # Restart=always brings it back. MemoryMax is the backstop if memory ever
+  # runs away again: the cgroup OOM restarts this one service instead of the
+  # whole system going into swap. Normal use is 2.7G fresh, ~3.5G after long
+  # clips (measured with the fp32 model on ONNX Runtime 1.27.1).
+  systemd.user.services.hyprwhspr-rs.serviceConfig = {
+    Restart = lib.mkForce "always";
+    RestartSec = 2;
+    MemoryMax = "8G";
+    MemorySwapMax = "2G";
   };
 
   # Enable touchpad support (enabled default in most desktopManager).

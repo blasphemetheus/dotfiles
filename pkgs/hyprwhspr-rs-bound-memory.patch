@@ -1,0 +1,213 @@
+--- a/src/app.rs	2026-12-11 11:42:49.434580371 -0600
++++ b/src/app.rs	2026-12-11 11:43:43.998451630 -0600
+@@ -1,6 +1,6 @@
+ use anyhow::{Context, Result};
+ use std::sync::Arc;
+-use std::time::Instant;
++use std::time::{Duration, Instant};
+ use tokio::sync::{mpsc, Mutex};
+ use tracing::{debug, error, info, warn};
+ 
+@@ -16,6 +16,12 @@
+ use crate::transcription::{TranscriptionBackend, TranscriptionResult};
+ use crate::whisper::WhisperVadOptions;
+ 
++/// Longest a recording may run before the daemon stops it by itself, exactly
++/// as if the shortcut had been pressed again. A forgotten hot mic otherwise
++/// records until the next key press: 16 hours once, which no backend can
++/// transcribe in one go.
++const MAX_RECORDING: Duration = Duration::from_secs(15 * 60);
++
+ fn resample_audio(samples: &[f32], src_rate: u32, dst_rate: u32) -> Vec<f32> {
+     if samples.is_empty() || src_rate == 0 || dst_rate == 0 {
+         return Vec::new();
+@@ -115,6 +121,7 @@
+     current_config: Config,
+     recording_session: Option<RecordingSession>,
+     recording_trigger: Option<RecordingTrigger>,
++    recording_deadline: Option<Instant>,
+     benchmark: Option<BenchmarkRecorder>,
+     is_processing: bool,
+ }
+@@ -203,6 +210,7 @@
+             current_config: config,
+             recording_session: None,
+             recording_trigger: None,
++            recording_deadline: None,
+             benchmark: None,
+             is_processing: false,
+         })
+@@ -226,7 +234,25 @@
+         let mut config_rx = self.config_manager.subscribe();
+ 
+         loop {
++            // Copied out so the timer branch holds no borrow of self
++            let recording_deadline = self.recording_deadline;
+             tokio::select! {
++                _ = async {
++                    match recording_deadline {
++                        Some(deadline) => tokio::time::sleep_until(deadline.into()).await,
++                        None => std::future::pending::<()>().await,
++                    }
++                } => {
++                    // Cleared first: the timer must not fire again if the stop fails
++                    self.recording_deadline = None;
++                    warn!(
++                        "⏱️ Recording reached the {}-minute limit, stopping it",
++                        MAX_RECORDING.as_secs() / 60
++                    );
++                    if let Err(e) = self.stop_recording_if_active(Instant::now()).await {
++                        error!("Error stopping over-long recording: {}", e);
++                    }
++                }
+                 event = shortcut_rx.recv() => {
+                     match event {
+                         Some(event) => {
+@@ -542,6 +568,7 @@
+ 
+         self.recording_session = Some(session);
+         self.recording_trigger = Some(trigger);
++        self.recording_deadline = Some(Instant::now() + MAX_RECORDING);
+         self.set_input_app_busy(true);
+ 
+         let recording_started_at = Instant::now();
+@@ -563,6 +590,7 @@
+             .recording_session
+             .take()
+             .context("No active recording session")?;
++        self.recording_deadline = None;
+ 
+         if let Some(benchmark) = self.benchmark.as_mut() {
+             benchmark.mark_keybind_stop(triggered_at);
+--- a/src/transcription/parakeet.rs	2026-12-11 11:42:49.424420740 -0600
++++ b/src/transcription/parakeet.rs	2026-12-11 11:43:43.998585691 -0600
+@@ -9,6 +9,53 @@
+ use tokio::sync::Mutex;
+ use tracing::{info, warn};
+ 
++// The encoder's self-attention needs memory quadratic in clip length, and ONNX
++// Runtime's CPU arena never returns what it once allocated. A 34-minute clip
++// (what VAD left of a 16-hour hot mic) asked for tens of GB, failed, and the
++// daemon then sat on ~40 GB until earlyoom killed it. Long audio therefore
++// goes through the encoder in pieces, cut where the signal is quietest.
++const SAMPLE_RATE: usize = 16_000;
++/// Clips up to this length still go through in one pass, as before
++const MAX_PASS_SAMPLES: usize = 90 * SAMPLE_RATE;
++/// Longer clips are cut into pieces of at most this length
++const CHUNK_SAMPLES: usize = 60 * SAMPLE_RATE;
++/// How far back from the chunk limit to look for a quiet place to cut
++const CUT_SEARCH_SAMPLES: usize = 15 * SAMPLE_RATE;
++/// Energy is compared over windows of this length (200 ms)
++const CUT_WINDOW_SAMPLES: usize = SAMPLE_RATE / 5;
++
++/// Split a clip into pieces the encoder can take in one pass each
++fn split_for_encoder(audio: &[f32]) -> Vec<&[f32]> {
++    let mut chunks = Vec::new();
++    let mut rest = audio;
++    while rest.len() > MAX_PASS_SAMPLES {
++        let search_start = CHUNK_SAMPLES - CUT_SEARCH_SAMPLES;
++        let cut = search_start + quietest_point(&rest[search_start..CHUNK_SAMPLES]);
++        let (head, tail) = rest.split_at(cut);
++        chunks.push(head);
++        rest = tail;
++    }
++    if !rest.is_empty() {
++        chunks.push(rest);
++    }
++    chunks
++}
++
++/// Offset of the middle of the lowest-energy window, so a cut lands in a pause
++/// between words whenever there is one
++fn quietest_point(search: &[f32]) -> usize {
++    let mut best_energy = f32::INFINITY;
++    let mut best_offset = search.len() / 2;
++    for (index, window) in search.chunks_exact(CUT_WINDOW_SAMPLES).enumerate() {
++        let energy: f32 = window.iter().map(|sample| sample * sample).sum();
++        if energy < best_energy {
++            best_energy = energy;
++            best_offset = index * CUT_WINDOW_SAMPLES + CUT_WINDOW_SAMPLES / 2;
++        }
++    }
++    best_offset
++}
++
+ #[derive(Clone)]
+ pub struct ParakeetTranscriber {
+     model: Arc<Mutex<ParakeetTDT>>,
+@@ -91,10 +138,26 @@
+ 
+         let raw_text = tokio::task::spawn_blocking(move || -> Result<String> {
+             let mut guard = model.blocking_lock();
+-            let result = guard
+-                .transcribe_samples(audio_data, 16_000, 1, Some(TimestampMode::Sentences))
+-                .map_err(|e| anyhow::anyhow!("Parakeet transcription failed: {}", e))?;
+-            Ok(result.text)
++            let chunks = split_for_encoder(&audio_data);
++            if chunks.len() > 1 {
++                info!("✂️ Long clip: transcribing in {} pieces", chunks.len());
++            }
++            let mut texts = Vec::with_capacity(chunks.len());
++            for chunk in chunks {
++                let result = guard
++                    .transcribe_samples(
++                        chunk.to_vec(),
++                        SAMPLE_RATE as u32,
++                        1,
++                        Some(TimestampMode::Sentences),
++                    )
++                    .map_err(|e| anyhow::anyhow!("Parakeet transcription failed: {}", e))?;
++                let text = result.text.trim();
++                if !text.is_empty() {
++                    texts.push(text.to_string());
++                }
++            }
++            Ok(texts.join(" "))
+         })
+         .await
+         .context("Parakeet TDT worker panicked")??;
+@@ -123,3 +186,44 @@
+         })
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn short_clips_stay_whole() {
++        let audio = vec![0.1f32; MAX_PASS_SAMPLES];
++        let chunks = split_for_encoder(&audio);
++        assert_eq!(chunks.len(), 1);
++        assert_eq!(chunks[0].len(), audio.len());
++        assert!(split_for_encoder(&[]).is_empty());
++    }
++
++    #[test]
++    fn long_clips_are_cut_into_bounded_pieces_without_losing_samples() {
++        // 34 minutes, the clip that took the daemon to 40 GB
++        let audio: Vec<f32> = (0..2061 * SAMPLE_RATE).map(|i| (i % 97) as f32).collect();
++        let chunks = split_for_encoder(&audio);
++        assert!(chunks.len() > 30);
++        assert!(chunks.iter().all(|c| !c.is_empty() && c.len() <= MAX_PASS_SAMPLES));
++        assert!(chunks[..chunks.len() - 1]
++            .iter()
++            .all(|c| c.len() <= CHUNK_SAMPLES && c.len() >= CHUNK_SAMPLES - CUT_SEARCH_SAMPLES));
++        let rejoined: Vec<f32> = chunks.concat();
++        assert_eq!(rejoined, audio);
++    }
++
++    #[test]
++    fn cuts_land_in_the_quietest_window() {
++        let mut audio = vec![0.5f32; 100 * SAMPLE_RATE];
++        // one second of silence starting at 50 s, inside the 45-60 s search range
++        for sample in &mut audio[50 * SAMPLE_RATE..51 * SAMPLE_RATE] {
++            *sample = 0.0;
++        }
++        let chunks = split_for_encoder(&audio);
++        assert_eq!(chunks.len(), 2);
++        let cut = chunks[0].len();
++        assert!(cut > 50 * SAMPLE_RATE && cut < 51 * SAMPLE_RATE, "cut at {cut}");
++    }
++}
