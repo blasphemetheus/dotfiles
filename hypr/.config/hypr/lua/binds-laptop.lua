@@ -93,6 +93,7 @@ bind(B .. "P", exec("hyprdisplays"))                       -- F7 (display key)
 bind(B .. "SHIFT + T", exec(S .. "/mirror-toggle.sh"))    -- mirror focused monitor onto the TV / back to extended
 bind(B .. "SHIFT + M", exec("hyprdisplays"))               -- display manager GUI (arrange/modes/mirror/audio/profiles)
 bind(B .. "CTRL + V",  exec("hyprvolume"))                 -- mixer GUI (outputs incl. HDMI ports by monitor, streams, inputs)
+bind(B .. "CTRL + I",  exec("hyprinput"))                  -- mouse/touchpad GUI (scroll direction, Mac/Windows presets)
 bind(B .. "CTRL + D",  exec(S .. "/display-profile.sh"))   -- rofi: apply a saved hyprdisplays profile
 bind(B .. "SHIFT + D", exec(S .. "/dnd-smart.sh"))        -- do not disturb (+ hourly digest while on)
 

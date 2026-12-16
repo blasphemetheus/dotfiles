@@ -88,6 +88,7 @@ bind(B .. "SHIFT + F", exec(S .. "/refresh-toggle.sh"))   -- ASUS 120Hz <-> 165H
 bind(B .. "SHIFT + T", exec(S .. "/mirror-toggle.sh"))    -- mirror focused monitor onto the TV / back to extended
 bind(B .. "SHIFT + M", exec("hyprdisplays"))               -- display manager GUI (arrange/modes/mirror/audio/profiles)
 bind(B .. "CTRL + V",  exec("hyprvolume"))                 -- mixer GUI (outputs incl. HDMI ports by monitor, streams, inputs)
+bind(B .. "CTRL + I",  exec("hyprinput"))                  -- mouse/touchpad GUI (scroll direction, Mac/Windows presets)
 bind(B .. "CTRL + D",  exec(S .. "/display-profile.sh"))   -- rofi: apply a saved hyprdisplays profile
 bind(B .. "SHIFT + L", exec(S .. "/led-ctl.sh toggle"))   -- RGB LEDs
 bind(B .. "CTRL + L",  exec(S .. "/led-ctl.sh menu"))

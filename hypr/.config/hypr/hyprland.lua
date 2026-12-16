@@ -12,6 +12,7 @@
 require("./lua/env.lua")
 require("./lua/monitors.lua")
 require("./lua/look.lua")
+require("./lua/input.lua")    -- per-host mouse/touchpad (after look.lua)
 require("./lua/animations.lua")
 require("./lua/plugins.lua")
 require("./lua/rules.lua")
