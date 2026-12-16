@@ -20,6 +20,12 @@ in
       diff = "delta";
       top = "btop";
       md = "glow";
+      # Newest codex / claude straight from npm, for when the profile copy
+      # lags a release that a new model needs (2026-12-11: codex profile
+      # 0.174.0 from nixos-unstable, upstream 0.177.3). nixpkgs# is the
+      # flake-locked registry alias, so node itself is whatever the lock has.
+      codex-latest = "nix shell nixpkgs#nodejs --command npx --yes @openai/codex@latest";
+      claude-latest = "nix shell nixpkgs#nodejs --command npx --yes @anthropic-ai/claude-code@latest";
     } // lib.optionalAttrs personal {
       # slippi is an autoloaded function (fish/functions/slippi.fish): opens
       # Slippi Launcher under the performance power profile. An alias here
