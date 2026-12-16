@@ -249,6 +249,7 @@
 
     # utils
     unzip
+    zip
     xdelta
 
     # elixir livebook
