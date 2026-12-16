@@ -142,11 +142,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1792257412,
-        "narHash": "sha256-5f4LSlJFR8zE9LOyqKHjgD59QKBJeXkwAMVtknfsOpE=",
+        "lastModified": 1797439930,
+        "narHash": "sha256-y9rm1sEcHjs3KwLtkrJ79IxE5FYg27ydBebcIFdxoFk=",
         "owner": "blasphemetheus",
         "repo": "hyprdisplays",
-        "rev": "5c06d1215cc0aeecdb89d0e7afb016871af7c263",
+        "rev": "441c2b734c6e0a7da01e0d247d38514882e9d16e",
         "type": "github"
       },
       "original": {
