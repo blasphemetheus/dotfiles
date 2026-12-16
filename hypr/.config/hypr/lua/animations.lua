@@ -1,6 +1,6 @@
--- Animations + gestures. https://wiki.hypr.land/Configuring/Animations/
+-- Animations. https://wiki.hypr.land/Configuring/Animations/
 
-hl.config({ animations = { enabled = true } })
+-- animations.enabled lives in input-<role>.lua (hyprinput "Reduce motion").
 
 hl.curve("linear",    { type = "bezier", points = { { 0, 0 },     { 1, 1 } } })
 hl.curve("quick",     { type = "bezier", points = { { 0.15, 0 },  { 0.1, 1 } } })
@@ -30,4 +30,4 @@ hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 2, bezier = "smoo
 hl.animation({ leaf = "workspaces",       enabled = true, speed = 3, bezier = "overshot", style = "slide" })
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 3, bezier = "pop",      style = "slidevert" })
 
-hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+-- Workspace swipe gesture: per host in input-<role>.lua (hyprinput Gestures).

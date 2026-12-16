@@ -100,8 +100,7 @@ hl.config({
         kb_model   = "",
         kb_options = "",
         kb_rules   = "",
-        follow_mouse = 1,
-        -- Pointer/scroll/touchpad settings live in input-<role>.lua (hyprinput).
+        -- Pointer, touchpad, focus (follow_mouse), key repeat: input-<role>.lua (hyprinput).
     },
 
     -- Warp the cursor to the monitor of the workspace you switch to. Without

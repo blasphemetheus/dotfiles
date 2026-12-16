@@ -53,7 +53,7 @@ hl.window_rule({ name = "wlogout-float", match = { class = "^(wlogout)$" }, floa
 hl.window_rule({ name = "hyprdisplays-float", match = { class = "^(hyprdisplays)$" }, float = true, center = true, size = "1200 720" })
 hl.window_rule({ name = "hyprbinds-float", match = { class = "^(hyprbinds)$" }, float = true, center = true, size = "1180 760" })
 hl.window_rule({ name = "hyprvolume-float", match = { class = "^(hyprvolume)$" }, float = true, center = true, size = "760 680" })
-hl.window_rule({ name = "hyprinput-float", match = { class = "^(hyprinput)$" }, float = true, center = true, size = "720 760" })
+hl.window_rule({ name = "hyprinput-float", match = { class = "^(hyprinput)$" }, float = true, center = true, size = "1180 800" })
 
 -- Layer rules: blur behind rofi/notifications/wofi; waybar stays crisp
 hl.layer_rule({ name = "blur-waybar",        match = { namespace = "waybar" },        blur = false })
